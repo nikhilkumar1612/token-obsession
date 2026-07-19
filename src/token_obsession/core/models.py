@@ -147,6 +147,31 @@ class CompareTokensResult(BaseModel):
     tokens: list[Opportunity]
 
 
+class TokenResearchIntent(BaseModel):
+    """Normalized intent extracted from a natural-language research request."""
+
+    query: str
+    chain: Chain
+    strategy: Strategy
+    limit: int = Field(ge=1, le=50)
+    action: str
+    token_addresses: list[str] = Field(default_factory=list)
+    filters: list[str] = Field(default_factory=list)
+
+
+class TokenResearchReport(BaseModel):
+    """Consolidated token research result for natural-language MCP requests."""
+
+    intent: TokenResearchIntent
+    summary: str
+    tokens: list[Opportunity]
+    data_sources_used: list[str]
+    provider_plan: list[str]
+    warnings: list[str] = Field(default_factory=list)
+    suggested_next_steps: list[str] = Field(default_factory=list)
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 class PositionCreate(BaseModel):
     """Payload for recording a manually entered token position."""
 

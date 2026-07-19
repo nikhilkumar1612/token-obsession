@@ -16,9 +16,11 @@ from token_obsession.core.models import (
     SellEvaluationConfig,
     SellEvaluationReport,
     Strategy,
+    TokenResearchReport,
     VolumeComparisonWindow,
 )
 from token_obsession.services.positions import PositionStore
+from token_obsession.services.research import TokenResearchService
 from token_obsession.services.scoring import TokenScoringService
 from token_obsession.services.sell_evaluation import SellEvaluationService
 
@@ -26,6 +28,7 @@ settings = get_settings()
 scoring_service = TokenScoringService(settings=settings)
 position_store = PositionStore(settings=settings)
 sell_evaluation_service = SellEvaluationService(settings=settings)
+research_service = TokenResearchService(scoring_service=scoring_service)
 
 mcp = FastMCP(
     name="token-obsession",
@@ -71,6 +74,21 @@ def compare_tokens(
         token_addresses=token_addresses,
         strategy=strategy,
     )
+
+
+@mcp.tool()
+def research_tokens(
+    query: str,
+    limit: int = 10,
+    chain: Chain = Chain.BASE,
+) -> TokenResearchReport:
+    """Answer natural-language Base token research requests.
+
+    Use this when a user asks loosely for tokens, comparisons, trends, risks, or
+    explanations and wants one consolidated result from the configured providers.
+    """
+
+    return research_service.research_tokens(query=query, limit=limit, chain=chain)
 
 
 @mcp.tool()
