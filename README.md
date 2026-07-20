@@ -65,10 +65,24 @@ http://127.0.0.1:8000/mcp
 - `scan_tokens`
 - `explain_token`
 - `compare_tokens`
+- `research_tokens`
 - `add_position`
 - `list_positions`
 - `close_position`
 - `evaluate_positions_for_sell`
+
+## Hosted MCP Access
+
+FastMCP validates both `Origin` and `Host` headers for browser-originated requests.
+For a Chrome extension calling a hosted MCP URL, configure both values:
+
+```bash
+TOKEN_OBSESSION_CHROME_EXTENSION_ORIGIN=chrome-extension://your_extension_id
+TOKEN_OBSESSION_MCP_ALLOWED_HOSTS=agent.pillarx.app
+```
+
+Use a comma-separated list for multiple hosted domains. Localhost hosts are allowed by
+default.
 
 ## Sell Evaluation
 

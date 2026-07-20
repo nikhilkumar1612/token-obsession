@@ -15,6 +15,11 @@ def test_chrome_extension_id_builds_allowed_origin() -> None:
         "chrome-extension://abcdefghijklmnopabcdefghijklmnop"
         in settings.mcp_allowed_origins()
     )
+    assert settings.resolved_mcp_allowed_hosts() == [
+        "127.0.0.1:*",
+        "localhost:*",
+        "[::1]:*",
+    ]
     assert settings.cors_allowed_origins() == [
         "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
     ]
@@ -29,3 +34,26 @@ def test_chrome_extension_origin_is_cleaned() -> None:
         settings.chrome_extension_allowed_origin()
         == "chrome-extension://abcdefghijklmnopabcdefghijklmnop"
     )
+
+
+def test_mcp_allowed_hosts_accepts_csv_domains() -> None:
+    settings = Settings(
+        mcp_allowed_hosts="agent.pillarx.app,api.example.com",
+    )
+
+    assert settings.resolved_mcp_allowed_hosts() == [
+        "127.0.0.1:*",
+        "localhost:*",
+        "[::1]:*",
+        "agent.pillarx.app",
+        "api.example.com",
+    ]
+
+
+def test_mcp_allowed_hosts_cleans_full_urls() -> None:
+    settings = Settings(
+        mcp_allowed_hosts=" https://agent.pillarx.app/mcp/ , http://127.0.0.1:9000 ",
+    )
+
+    assert "agent.pillarx.app" in settings.resolved_mcp_allowed_hosts()
+    assert "127.0.0.1:9000" in settings.resolved_mcp_allowed_hosts()

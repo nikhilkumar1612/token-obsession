@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,6 +18,7 @@ class Settings(BaseSettings):
     app_host: str = "127.0.0.1"
     app_port: int = 8000
     mcp_mount_path: str = "/mcp"
+    mcp_allowed_hosts: str | None = None
     chrome_extension_id: str | None = None
     chrome_extension_origin: str | None = None
     default_chain: str = "base"
@@ -80,10 +82,12 @@ class Settings(BaseSettings):
             return self._clean_origin(extension_id)
         return f"chrome-extension://{extension_id}"
 
-    def mcp_allowed_hosts(self) -> list[str]:
+    def resolved_mcp_allowed_hosts(self) -> list[str]:
         """Return Host header values accepted by MCP DNS-rebinding protection."""
 
-        return ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+        hosts = ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+        hosts.extend(self._parse_csv(self.mcp_allowed_hosts))
+        return list(dict.fromkeys(host for host in hosts if host))
 
     def mcp_allowed_origins(self) -> list[str]:
         """Return Origin values accepted by MCP DNS-rebinding protection."""
@@ -105,6 +109,25 @@ class Settings(BaseSettings):
 
     def _clean_origin(self, value: str) -> str:
         return value.strip().rstrip("/")
+
+    def _parse_csv(self, value: str | None) -> list[str]:
+        if value is None:
+            return []
+        return [
+            cleaned
+            for item in value.split(",")
+            if (cleaned := self._clean_host(item))
+        ]
+
+    def _clean_host(self, value: str) -> str:
+        cleaned = value.strip().rstrip("/")
+        if not cleaned:
+            return ""
+
+        parsed = urlsplit(cleaned)
+        if parsed.scheme and parsed.netloc:
+            return parsed.netloc
+        return cleaned
 
 
 @lru_cache(maxsize=1)
