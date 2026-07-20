@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 from token_obsession.core.config import get_settings
 from token_obsession.core.models import (
@@ -39,6 +40,11 @@ mcp = FastMCP(
     ),
     json_response=True,
     streamable_http_path="/",
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=settings.mcp_allowed_hosts(),
+        allowed_origins=settings.mcp_allowed_origins(),
+    ),
 )
 
 

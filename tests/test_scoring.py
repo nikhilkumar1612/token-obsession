@@ -48,6 +48,7 @@ def _fake_new_pools_response() -> dict:
                     "address": "0xface",
                     "name": "Face Token",
                     "symbol": "FACE",
+                    "image_url": "https://assets.example/gecko-face.png",
                 },
             },
             {
@@ -113,6 +114,7 @@ class FakeDexClient:
                 "priceUsd": "0.42",
                 "pairCreatedAt": created_at_ms,
                 "boosts": {"active": 2},
+                "info": {"imageUrl": "https://assets.example/dex-face.png"},
             }
         ]
 
@@ -162,6 +164,7 @@ class FakeBirdeyeClient:
                         "priceUsd": 0.48,
                         "name": "Face Token",
                         "symbol": "FACE",
+                        "logoURI": "https://assets.example/birdeye-face.png",
                         "volume24hUSD": 910000,
                         "rank": 4,
                     }
@@ -219,6 +222,7 @@ def test_fresh_quality_uses_geckoterminal_when_configured() -> None:
     assert ranked
     assert ranked[0].symbol == "FACE"
     assert ranked[0].data_source == "coingecko_new_pools"
+    assert ranked[0].logo_url == "https://assets.example/gecko-face.png"
 
 
 def test_fresh_quality_is_enriched_by_dexscreener() -> None:
@@ -235,6 +239,7 @@ def test_fresh_quality_is_enriched_by_dexscreener() -> None:
     assert ranked[0].source_count == 2
     assert ranked[0].liquidity_usd == 150000.0
     assert ranked[0].price_usd == 0.42
+    assert ranked[0].logo_url == "https://assets.example/dex-face.png"
     assert "DEX Screener shows 2 active boosts." in ranked[0].warnings
 
 
@@ -256,6 +261,7 @@ def test_fresh_quality_is_enriched_by_birdeye() -> None:
     assert ranked[0].source_count == 3
     assert ranked[0].liquidity_usd == 220000.0
     assert ranked[0].price_usd == 0.48
+    assert ranked[0].logo_url == "https://assets.example/birdeye-face.png"
     assert "Birdeye trending flow also picked up this token on Base." in ranked[0].reasons
 
 

@@ -84,6 +84,7 @@ class TokenSnapshot(BaseModel):
     pool_address: str
     symbol: str
     name: str
+    logo_url: str | None = None
     first_seen_at: datetime
     liquidity_usd: float = Field(ge=0)
     price_usd: float | None = Field(default=None, ge=0)
@@ -117,6 +118,7 @@ class Opportunity(BaseModel):
     pool_address: str
     symbol: str
     name: str
+    logo_url: str | None = None
     age_minutes: int
     liquidity_usd: float
     price_usd: float | None = Field(default=None, ge=0)

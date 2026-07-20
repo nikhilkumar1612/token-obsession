@@ -334,6 +334,7 @@ class TokenScoringService:
             pool_address = str(attributes.get("address") or "")
             symbol = str(base_token.get("symbol") or "")
             name = str(base_token.get("name") or "")
+            logo_url = self._logo_url_from_gecko_token(base_token)
             if not token_address or not pool_address or not symbol or not name:
                 continue
 
@@ -367,6 +368,7 @@ class TokenScoringService:
                     pool_address=pool_address,
                     symbol=symbol,
                     name=name,
+                    logo_url=logo_url,
                     first_seen_at=created_at,
                     liquidity_usd=max(reserve_in_usd, 0.0),
                     price_usd=self._price_from_gecko_pool(attributes),
@@ -555,6 +557,10 @@ class TokenScoringService:
         )
         dex_price_usd = self._to_float(pair.get("priceUsd"))
         price_usd = dex_price_usd if dex_price_usd > 0 else snapshot.price_usd
+        logo_url = self._first_text(
+            self._logo_url_from_dex_pair(pair),
+            snapshot.logo_url,
+        )
         volume_15m_usd = snapshot.volume_15m_usd
         volume_1h_usd = max(
             snapshot.volume_1h_usd,
@@ -604,6 +610,7 @@ class TokenScoringService:
             pool_address=str(pair.get("pairAddress") or snapshot.pool_address),
             symbol=snapshot.symbol,
             name=snapshot.name,
+            logo_url=logo_url,
             first_seen_at=first_seen_at,
             liquidity_usd=liquidity_usd,
             price_usd=price_usd,
@@ -635,6 +642,10 @@ class TokenScoringService:
             birdeye_token.get("priceUsd"),
             birdeye_token.get("price"),
         )
+        logo_url = self._first_text(
+            self._logo_url_from_birdeye_token(birdeye_token),
+            snapshot.logo_url,
+        )
         return TokenSnapshot(
             chain=snapshot.chain,
             data_source=f"{snapshot.data_source}+birdeye_trending",
@@ -642,6 +653,7 @@ class TokenScoringService:
             pool_address=snapshot.pool_address,
             symbol=snapshot.symbol,
             name=snapshot.name,
+            logo_url=logo_url,
             first_seen_at=snapshot.first_seen_at,
             liquidity_usd=liquidity_usd,
             price_usd=birdeye_price_usd or snapshot.price_usd,
@@ -667,6 +679,7 @@ class TokenScoringService:
         token_address = str(base_token.get("address") or "")
         symbol = str(base_token.get("symbol") or "")
         name = str(base_token.get("name") or "")
+        logo_url = self._logo_url_from_dex_pair(pair)
         liquidity_usd = self._to_float(pair.get("liquidity", {}).get("usd"))
         price_usd = self._first_positive_float(pair.get("priceUsd"))
         volume_h1_usd = self._to_float(pair.get("volume", {}).get("h1"))
@@ -702,6 +715,7 @@ class TokenScoringService:
             pool_address=str(pair.get("pairAddress") or ""),
             symbol=symbol,
             name=name,
+            logo_url=logo_url,
             first_seen_at=first_seen_at,
             liquidity_usd=liquidity_usd,
             price_usd=price_usd,
@@ -802,6 +816,7 @@ class TokenScoringService:
             pool_address=snapshot.pool_address,
             symbol=snapshot.symbol,
             name=snapshot.name,
+            logo_url=snapshot.logo_url,
             age_minutes=snapshot.age_minutes,
             liquidity_usd=snapshot.liquidity_usd,
             price_usd=snapshot.price_usd,
@@ -1002,8 +1017,58 @@ class TokenScoringService:
             attributes.get("price_in_usd"),
         )
 
+    def _logo_url_from_gecko_token(self, token: dict[str, Any]) -> str | None:
+        return self._first_text(
+            token.get("image_url"),
+            token.get("imageUrl"),
+            token.get("logo_url"),
+            token.get("logoURI"),
+            token.get("logoUri"),
+        )
+
+    def _logo_url_from_dex_pair(self, pair: dict[str, Any]) -> str | None:
+        info = pair.get("info", {})
+        base_token = pair.get("baseToken", {})
+        if not isinstance(info, dict):
+            info = {}
+        if not isinstance(base_token, dict):
+            base_token = {}
+
+        return self._first_text(
+            info.get("imageUrl"),
+            info.get("image_url"),
+            info.get("logoUrl"),
+            info.get("logoURI"),
+            info.get("logoUri"),
+            base_token.get("imageUrl"),
+            base_token.get("image_url"),
+            base_token.get("logoUrl"),
+            base_token.get("logoURI"),
+            base_token.get("logoUri"),
+        )
+
+    def _logo_url_from_birdeye_token(self, token: dict[str, Any]) -> str | None:
+        return self._first_text(
+            token.get("logoURI"),
+            token.get("logoUri"),
+            token.get("logo_url"),
+            token.get("logoUrl"),
+            token.get("icon"),
+            token.get("image"),
+            token.get("imageUrl"),
+        )
+
     def _scan_provider_worker_count(self) -> int:
         return max(1, self.settings.coingecko_max_pages + int(bool(self.settings.birdeye_api_key)))
+
+    def _first_text(self, *raw_values: Any) -> str | None:
+        for raw_value in raw_values:
+            if not isinstance(raw_value, str):
+                continue
+            value = raw_value.strip()
+            if value:
+                return value
+        return None
 
     def _first_positive_float(self, *raw_values: Any) -> float | None:
         for raw_value in raw_values:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from token_obsession.core.config import get_settings
 from token_obsession.mcp.server import mcp
@@ -25,6 +26,21 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+if cors_allowed_origins := settings.cors_allowed_origins():
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_allowed_origins,
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Accept",
+            "Content-Type",
+            "Last-Event-Id",
+            "MCP-Protocol-Version",
+            "Mcp-Session-Id",
+        ],
+        expose_headers=["mcp-session-id"],
+    )
 
 app.mount(settings.mcp_mount_path, mcp.streamable_http_app())
 

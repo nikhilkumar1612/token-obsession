@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     app_host: str = "127.0.0.1"
     app_port: int = 8000
     mcp_mount_path: str = "/mcp"
+    chrome_extension_id: str | None = None
+    chrome_extension_origin: str | None = None
     default_chain: str = "base"
     fresh_window_hours: int = 6
     min_liquidity_usd: float = Field(default=15000.0, ge=0)
@@ -61,6 +63,48 @@ class Settings(BaseSettings):
         env_file=".env",
         extra="ignore",
     )
+
+    def chrome_extension_allowed_origin(self) -> str | None:
+        """Return the exact Chrome extension origin allowed to call local MCP."""
+
+        if self.chrome_extension_origin:
+            return self._clean_origin(self.chrome_extension_origin)
+
+        if not self.chrome_extension_id:
+            return None
+
+        extension_id = self.chrome_extension_id.strip().rstrip("/")
+        if not extension_id:
+            return None
+        if extension_id.startswith("chrome-extension://"):
+            return self._clean_origin(extension_id)
+        return f"chrome-extension://{extension_id}"
+
+    def mcp_allowed_hosts(self) -> list[str]:
+        """Return Host header values accepted by MCP DNS-rebinding protection."""
+
+        return ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+
+    def mcp_allowed_origins(self) -> list[str]:
+        """Return Origin values accepted by MCP DNS-rebinding protection."""
+
+        origins = [
+            "http://127.0.0.1:*",
+            "http://localhost:*",
+            "http://[::1]:*",
+        ]
+        if chrome_origin := self.chrome_extension_allowed_origin():
+            origins.append(chrome_origin)
+        return origins
+
+    def cors_allowed_origins(self) -> list[str]:
+        """Return exact browser origins allowed by FastAPI CORS middleware."""
+
+        chrome_origin = self.chrome_extension_allowed_origin()
+        return [chrome_origin] if chrome_origin else []
+
+    def _clean_origin(self, value: str) -> str:
+        return value.strip().rstrip("/")
 
 
 @lru_cache(maxsize=1)
