@@ -85,8 +85,15 @@ class Settings(BaseSettings):
     def resolved_mcp_allowed_hosts(self) -> list[str]:
         """Return Host header values accepted by MCP DNS-rebinding protection."""
 
-        hosts = ["127.0.0.1:*", "localhost:*", "[::1]:*"]
-        hosts.extend(self._parse_csv(self.mcp_allowed_hosts))
+        hosts = [
+            "127.0.0.1:*",
+            "localhost:*",
+            "[::1]:*",
+            "agent.pillarx.app",
+            "agent.pillarx.app:*",
+        ]
+        for configured_host in self._parse_csv(self.mcp_allowed_hosts):
+            hosts.extend(self._host_variants(configured_host))
         return list(dict.fromkeys(host for host in hosts if host))
 
     def mcp_allowed_origins(self) -> list[str]:
@@ -128,6 +135,19 @@ class Settings(BaseSettings):
         if parsed.scheme and parsed.netloc:
             return parsed.netloc
         return cleaned
+
+    def _host_variants(self, host: str) -> list[str]:
+        if host.endswith(":*"):
+            return [host]
+        if host.startswith("[") and "]:" in host:
+            ipv6_host = host.split("]:", maxsplit=1)[0] + "]"
+            return [host, f"{ipv6_host}:*"]
+        if host.startswith("[") and host.endswith("]"):
+            return [host, f"{host}:*"]
+        if ":" in host:
+            base_host = host.rsplit(":", maxsplit=1)[0]
+            return [host, f"{base_host}:*"]
+        return [host, f"{host}:*"]
 
 
 @lru_cache(maxsize=1)
