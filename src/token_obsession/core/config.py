@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     app_port: int = 8000
     mcp_mount_path: str = "/mcp"
     mcp_allowed_hosts: str | None = None
+    mcp_dns_rebinding_protection_enabled: bool = True
     chrome_extension_id: str | None = None
     chrome_extension_origin: str | None = None
     default_chain: str = "base"

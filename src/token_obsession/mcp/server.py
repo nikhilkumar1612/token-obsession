@@ -41,7 +41,7 @@ mcp = FastMCP(
     json_response=True,
     streamable_http_path="/",
     transport_security=TransportSecuritySettings(
-        enable_dns_rebinding_protection=True,
+        enable_dns_rebinding_protection=settings.mcp_dns_rebinding_protection_enabled,
         allowed_hosts=settings.resolved_mcp_allowed_hosts(),
         allowed_origins=settings.mcp_allowed_origins(),
     ),

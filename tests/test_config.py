@@ -63,3 +63,9 @@ def test_mcp_allowed_hosts_cleans_full_urls() -> None:
     assert "agent.pillarx.app:*" in settings.resolved_mcp_allowed_hosts()
     assert "127.0.0.1:9000" in settings.resolved_mcp_allowed_hosts()
     assert "127.0.0.1:*" in settings.resolved_mcp_allowed_hosts()
+
+
+def test_mcp_dns_rebinding_protection_can_be_disabled() -> None:
+    settings = Settings(mcp_dns_rebinding_protection_enabled=False)
+
+    assert settings.mcp_dns_rebinding_protection_enabled is False
